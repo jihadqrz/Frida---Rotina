@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotina da Frida 🐹</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #fdf8f3;
+      color: #2c221e;
+      padding: 20px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #f3a65b, #d97724);
+      color: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(44, 34, 30, 0.08);
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      opacity: 0.92;
+      margin-top: 3px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .progress-box {
+      margin-top: 16px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      transition: width 0.3s ease;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #6e5d54;
+    }
+
+    .btn-reset {
+      background: #fff;
+      border: 1px solid #eadcd0;
+      color: #6e5d54;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-reset:active {
+      background: #f7efe6;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1.5px solid #eadcd0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(44, 34, 30, 0.05);
+    }
+
+    .card.today {
+      border-color: #d97724;
+    }
+
+    .card.done {
+      border-color: #3d8b5e;
+      background: #fcfefd;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .emoji {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #f7efe6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      flex-shrink: 0;
+    }
+
+    .card.done .emoji {
+      background: #e6f4ec;
+    }
+
+    .day-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .today-pill {
+      display: none;
+      background: #d97724;
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .card.today .today-pill {
+      display: inline-block;
+    }
+
+    .food-text {
+      font-size: 0.9rem;
+      color: #6e5d54;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .card.done .food-text {
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .check {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #cbb9ac;
+      background: #fff;
+      color: transparent;
+      font-size: 1rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .card.done .check {
+      background: #3d8b5e;
+      border-color: #3d8b5e;
+      color: #fff;
+    }
+
+    .arrow {
+      font-size: 0.8rem;
+      color: #6e5d54;
+      transition: transform 0.2s;
+    }
+
+    .card.open .arrow {
+      transform: rotate(180deg);
+    }
+
+    .details {
+      display: none;
+      background: #f7efe6;
+      border-top: 1px solid #eadcd0;
+      padding: 16px;
+    }
+
+    .card.open .details {
+      display: block;
+    }
+
+    .details h3 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: #b85d12;
+      margin-bottom: 5px;
+      letter-spacing: 0.04em;
+    }
+
+    .details p {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      background: #fff;
+      border: 1px solid #eadcd0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #6e5d54;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="top-row">
+        <div>
+          <h1>Rotina da Frida 🐹</h1>
+          <p class="subtitle">Alimentação semanal • Hamster Sírio</p>
+        </div>
+        <span class="badge" id="weekBadge">Semana atual</span>
+      </div>
+      <div class="progress-box">
+        <div class="progress-labels">
+          <span>Progresso da semana</span>
+          <span id="progressText">0 de 7 dias</span>
+        </div>
+        <div class="bar">
+          <div class="bar-fill" id="barFill"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <span>🔄 Reinicia todo domingo</span>
+      <button class="btn-reset" type="button" onclick="resetWeek()">Reiniciar semana</button>
+    </div>
+
+    <main class="list">
+      <!-- DOMINGO -->
+      <article class="card" data-day="0">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥚</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Domingo</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">1 cubinho de ovo cozido ou frango (sem sal/óleo)</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 0)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Cozinhe bem o ovo (gema e clara firmes) ou o peito de frango apenas em água, sem sal, alho, cebola ou óleo. Espere esfriar totalmente, corte um cubo de cerca de 1 cm e retire sobras após algumas horas para não estragar.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">Tenébrio desidratado (1 a 2 unidades)</span>
+            <span class="chip">Tofu natural cozido sem tempero</span>
+            <span class="chip">Queijo ricota sem sal (pedacinho mínimo)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- SEGUNDA -->
+      <article class="card" data-day="1">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥣</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Segunda-feira</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">Só ração</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 1)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Reponha a ração base (extrusada específica para hamsters ou mix equilibrado de sementes), garantindo que o potinho esteja limpo e seco. Aproveite para trocar a água do bebedouro.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">Ração extrusada + mix de sementes</span>
+            <span class="chip">1 semente de abóbora sem sal</span>
+            <span class="chip">Flor de camomila ou hibisco desidratado</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- TERÇA -->
+      <article class="card" data-day="2">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥒</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Terça-feira</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">1 cubinho de pepino (sem sementes e seco)</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 2)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Lave bem o pepino, descasque se não for orgânico, remova o miolo com sementes e seque com papel-toalha para evitar excesso de água (que pode causar diarreia). Sirva em temperatura ambiente.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">1 cubinho de abobrinha crua</span>
+            <span class="chip">1 pedacinho de chuchu cru ou cozido</span>
+            <span class="chip">1 folhinha pequena de chicória ou rúcula</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- QUARTA -->
+      <article class="card" data-day="3">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥕</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Quarta-feira</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">1 cubinho de cenoura crua</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 3)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Lave e descasque a cenoura crua. Corte um cubo pequeno (aprox. 1 cm). Por ser mais firme, ajuda no desgaste natural dos dentes, mas deve ser dada em pequena quantidade por ter açúcares naturais.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">1 florete minúsculo de brócolis cru</span>
+            <span class="chip">1 pedacinho de couve-flor crua</span>
+            <span class="chip">1 cubinho de abóbora cabotiá cozida</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- QUINTA -->
+      <article class="card" data-day="4">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥣</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Quinta-feira</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">Só ração</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 4)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Dia de descanso digestivo de alimentos frescos. Verifique se há comida estocada em excesso na casinha ou ninho para evitar mofo e complete o comedouro com a ração habitual.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">Ração extrusada + mix de sementes</span>
+            <span class="chip">1 grão de ervilha seca ou flocos de aveia</span>
+            <span class="chip">1 pedacinho de biscoito próprio para roedores</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- SEXTA -->
+      <article class="card" data-day="5">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🥒</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Sexta-feira</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">1 cubinho de pepino (sem sementes e seco)</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 5)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Repita o preparo seguro: lave bem, retire todas as sementes do centro e seque com papel-toalha antes de servir em temperatura ambiente.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">1 pedaço pequeno de pimentão verde ou amarelo</span>
+            <span class="chip">1 cubinho de vagem crua</span>
+            <span class="chip">1 folha pequena de espinafre bem lavada</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- SÁBADO -->
+      <article class="card" data-day="6">
+        <div class="card-head" onclick="toggleOpen(this)">
+          <div class="left">
+            <div class="emoji">🍌</div>
+            <div>
+              <div class="day-row">
+                <span class="day-title">Sábado</span>
+                <span class="today-pill">Hoje</span>
+              </div>
+              <p class="food-text">1 pedacinho minúsculo de banana</p>
+            </div>
+          </div>
+          <div class="right">
+            <button class="check" type="button" onclick="toggleDone(event, 6)">✓</button>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+        <div class="details">
+          <h3>🔪 Como preparar</h3>
+          <p>Corte uma rodela bem fina e divida em um pedacinho minúsculo (do tamanho de uma unha). Frutas têm bastante açúcar natural, então ofereça apenas como agrado semanal e retire se ela não comer na hora.</p>
+          <h3>🔄 Substituições seguras</h3>
+          <div class="chips">
+            <span class="chip">1 pedacinho de maçã (sem sementes)</span>
+            <span class="chip">1 pedacinho de pera (sem sementes)</span>
+            <span class="chip">1/4 de morango bem lavado e seco</span>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      Toque em qualquer dia para ver o modo de preparo e substituições seguras.<br />
+      Mantenha sempre ração extrusada/mix de qualidade e água fresca disponíveis.
+    </footer>
+  </div>
+
+  <script>
+    var STORAGE_KEY = "rotina_frida_v2";
+
+    function getWeekKey() {
+      var now = new Date();
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      d.setDate(d.getDate() - d.getDay());
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+    }
+
+    function getState() {
+      var currentWeek = getWeekKey();
+      try {
+        var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.week === currentWeek && Array.isArray(saved.done)) {
+          return saved;
+        }
+      } catch (e) {}
+      var fresh = { week: currentWeek, done: [] };
+      saveState(fresh);
+      return fresh;
+    }
+
+    function saveState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function toggleOpen(headEl) {
+      var card = headEl.parentElement;
+      var isOpen = card.classList.contains("open");
+      var all = document.querySelectorAll(".card");
+      for (var i = 0; i < all.length; i++) {
+        all[i].classList.remove("open");
+      }
+      if (!isOpen) {
+        card.classList.add("open");
+      }
+    }
+
+    function toggleDone(event, dayIndex) {
+      event.stopPropagation();
+      var state = getState();
+      var pos = state.done.indexOf(dayIndex);
+      if (pos > -1) {
+        state.done.splice(pos, 1);
+      } else {
+        state.done.push(dayIndex);
+      }
+      saveState(state);
+      updateUI();
+    }
+
+    function resetWeek() {
+      saveState({ week: getWeekKey(), done: [] });
+      updateUI();
+    }
+
+    function updateUI() {
+      var state = getState();
+      var today = new Date().getDay();
+      var parts = state.week.split("-");
+      document.getElementById("weekBadge").textContent = "Semana de " + parts[2] + "/" + parts[1];
+      document.getElementById("progressText").textContent = state.done.length + " de 7 dias";
+      document.getElementById("barFill").style.width = ((state.done.length / 7) * 100) + "%";
+
+      var cards = document.querySelectorAll(".card");
+      for (var i = 0; i < cards.length; i++) {
+        var day = parseInt(cards[i].getAttribute("data-day"), 10);
+        if (state.done.indexOf(day) > -1) {
+          cards[i].classList.add("done");
+        } else {
+          cards[i].classList.remove("done");
+        }
+        if (day === today) {
+          cards[i].classList.add("today");
+        } else {
+          cards[i].classList.remove("today");
+        }
+      }
+    }
+
+    (function init() {
+      updateUI();
+      var todayCard = document.querySelector('.card[data-day="' + new Date().getDay() + '"]');
+      if (todayCard) {
+        todayCard.classList.add("open");
+      }
+      setInterval(updateUI, 60000);
+    })();
+  </script>
+</body>
+</html>
