@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rotina da Frida 🐹</title>
+  <link rel="icon" type="image/jpeg" sizes="192x192" href="frida.jpg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="frida.jpg" />
   <style>
     * {
       box-sizing: border-box;
@@ -39,6 +41,46 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.24);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.55rem;
+    }
+
+    .avatar-wrap img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 0;
     }
 
     h1 {
@@ -295,9 +337,15 @@
   <div class="app">
     <header>
       <div class="top-row">
-        <div>
-          <h1>Rotina da Frida 🐹</h1>
-          <p class="subtitle">Alimentação semanal • Hamster Sírio</p>
+        <div class="brand">
+          <div class="avatar-wrap">
+            <img src="frida.jpg" alt="Foto da Frida" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'" />
+            <span class="avatar-fallback" aria-hidden="true">🐹</span>
+          </div>
+          <div>
+            <h1>Rotina da Frida</h1>
+            <p class="subtitle">Alimentação semanal • Hamster Sírio</p>
+          </div>
         </div>
         <span class="badge" id="weekBadge">Semana atual</span>
       </div>
